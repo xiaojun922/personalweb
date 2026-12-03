@@ -14,7 +14,7 @@ from llama_index.llms.deepseek import DeepSeek
 from llama_index.embeddings.huggingface import HuggingFaceEmbedding
 
 Settings.llm = DeepSeek(model="deepseek-chat")
-Settings.embed_model = HuggingFaceEmbedding(model_name="BAAI/bge-small-zh-v1.5")
+Settings.embed_model = HuggingFaceEmbedding(model_name=r"C:/Users/xiaoj/AppData/Local/Temp/bge-small-zh-v1.5")  # 本地模型路径（沙箱环境下 HF 下载器无法清理临时文件，改为预下载到本地）
 Settings.node_parser = SentenceSplitter(chunk_size=300, chunk_overlap=30)  # ← 实践第 4 步改这里做对照
 
 docs = SimpleDirectoryReader("data").load_data()

@@ -1,0 +1,3 @@
+模型：deepseek/deepseek-reasoner
+出差住宿报销需凭合规住宿发票及出差审批/行程等凭证，按公司差旅标准在限额内实报实销，超标部分自理。
+本次用量： CompletionUsage(completion_tokens=155, prompt_tokens=37, total_tokens=192)

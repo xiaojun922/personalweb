@@ -1,0 +1,18 @@
+# LiteLLM 代理模式配置示例：litellm --config litellm_config.yaml 启动后，
+# 所有应用都用同一个 OpenAI 兼容地址调用，换模型、限额、记账都在这里管。
+model_list:
+  - model_name: main-chat
+    litellm_params:
+      model: deepseek/deepseek-chat
+      api_key: os.environ/DEEPSEEK_API_KEY
+  - model_name: backup-chat
+    litellm_params:
+      model: dashscope/qwen-plus     # 备选：通义千问走 dashscope/ 前缀，写成别的会报错
+      api_key: os.environ/DASHSCOPE_API_KEY
+
+router_settings:
+  routing_strategy: simple-shuffle   # 多个同名模型时轮流分担
+
+general_settings:
+  max_budget: 100                    # 团队总预算上限（美元），到额自动停
+  budget_duration: 30d

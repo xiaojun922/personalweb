@@ -1,0 +1,3 @@
+模型：deepseek/deepseek-chat
+出差住宿报销：凭合规发票（抬头为公司全称+税号），在职务/城市住宿标准限额内，按实际住宿天数据实报销，超标部分自理。
+本次用量： CompletionUsage(completion_tokens=37, prompt_tokens=11, total_tokens=48)
