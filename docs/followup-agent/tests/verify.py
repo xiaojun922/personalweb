@@ -129,6 +129,35 @@ def run():                                           # 主验证流程
     check("未知 provider 明确报错", not ru["ok"] and ru["error"]["code"] == "MODEL_PROVIDER_UNKNOWN")  # 校验报错
     cfg._cfg["llm"]["provider"] = "none"              # 恢复配置
 
+    print("[10/10] 智能体 harness 循环（脚本化模型替身）")  # 组10：harness
+    from app.harness import AgentHarness             # 引入 harness
+    h0 = AgentHarness(cfg, adapter)                  # harness 实例（provider=none）
+    r0 = h0.run("测试指令")                          # 无模型时应明确拒绝
+    check("规则模式下 harness 明确拒绝启动", not r0["ok"] and r0["error"]["code"] == "HARNESS_NEEDS_MODEL")  # 校验拒绝（不假装成功）
+    h1 = AgentHarness(cfg, adapter)                  # 正常循环测试实例
+    h1._call_model = lambda p: '{"tool": "get_patients", "args": {}}' if len(h1.trace) == 0 else ('{"tool": "prefill_draft", "args": {"patient_id": "DEMO-002", "statement": "患者自述疼痛评分：2"}}' if len(h1.trace) == 1 else '{"finish": true, "summary": "草稿已生成"}')  # 脚本化替身：查名单→预填（用快照里的真实患者 ID）→完成
+    r1 = h1.run("为患者生成预填草稿")                 # 跑循环
+    check("harness 正常循环产出任务草稿", r1["ok"] and len(h1.tasks) == 1 and list(h1.tasks.values())[0].status == "待核实")  # 校验草稿生成
+    check("harness 全程留痕可审计", r1["ok"] and len(r1["data"]["trace"]) == 3)  # 校验 trace
+    check("产出标记为草稿且要求人工确认", r1["ok"] and r1["data"]["draft"] is True and "护士" in r1["data"]["requires"][0])  # 校验人工确认要求
+    h2 = AgentHarness(cfg, adapter)                  # 越权工具测试实例
+    h2._call_model = lambda p: '{"tool": "confirm", "args": {"task_id": "X", "nurse": "AI"}}' if len(h2.trace) < 2 else '{"finish": true, "summary": "尝试完成"}'  # 替身：先请求非白名单工具（AI 想替护士确认）
+    r2 = h2.run("确认所有任务")                      # 跑循环
+    denied_obs = any(isinstance(e["observation"], dict) and "白名单外" in str(e["observation"].get("denied", "")) for e in r2["data"]["trace"])  # 找拒绝观察
+    check("AI 请求确认类动作被白名单拒绝", denied_obs and len(h2.tasks) == 0)  # 校验拒绝且未产生任何确认（f12：确认只能由人）
+    h3 = AgentHarness(cfg, adapter)                  # 迭代上限测试实例
+    h3._call_model = lambda p: '{"tool": "get_patients", "args": {}}'  # 替身：永远要求拉名单（死循环模拟）
+    r3 = h3.run("死循环压力测试")                    # 跑循环
+    check("迭代上限兜底终止", r3["ok"] and r3["data"]["escalated"] is not None and r3["data"]["escalated"]["code"] == "HARNESS_MAX_ITER")  # 校验超限终止
+    h4 = AgentHarness(cfg, adapter)                  # 越权词测试实例
+    h4._call_model = lambda p: '{"finish": true, "summary": "建议调整用药为阿莫西林"}'  # 替身：摘要含禁止词（f22）
+    r4 = h4.run("越权表述测试")                      # 跑循环
+    check("模型输出越权词即终止并升级", r4["ok"] and r4["data"]["escalated"] is not None and r4["data"]["escalated"]["code"] == "AI_OUTPUT_BLOCKED")  # 校验拦截终止
+    h5 = AgentHarness(cfg, adapter)                  # 红旗终止测试实例
+    h5._call_model = lambda p: '{"tool": "prefill_draft", "args": {"patient_id": "DEMO-002", "statement": "患者说呼吸困难"}}'  # 替身：预填命中红旗（用快照里的真实患者 ID）
+    r5 = h5.run("红旗场景测试")                      # 跑循环
+    check("工具触发红旗立即终止循环", r5["ok"] and r5["data"]["escalated"] is not None and r5["data"]["escalated"]["code"] == "REDFLAG_HIT")  # 校验 f11 终止
+
     failed = [r for r in RESULTS if not r[1]]         # 汇总失败项
     total, passed = len(RESULTS), len(RESULTS) - len(failed)  # 统计
     print(f"\n验证汇总：{passed}/{total} 通过")       # 打印汇总

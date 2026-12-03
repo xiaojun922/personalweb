@@ -7,18 +7,19 @@
 
 ```
 followup-agent/
-├── config.yaml          # 全局配置：阈值/词表/权限矩阵/模型（唯一配置入口）
+├── config.yaml          # 全局配置：阈值/词表/权限矩阵/模型/harness（唯一配置入口）
 ├── requirements.txt     # 依赖清单（PyYAML + FastAPI + uvicorn）
-├── main.py              # CLI 入口：demo / api / verify
+├── main.py              # CLI 入口：demo / agent / api / verify
 ├── app/
 │   ├── core.py          # 统一返回结构、配置加载、角色权限校验
 │   ├── safety.py        # 红旗检测、AI 越权词拦截、动作统一卡点
 │   ├── his.py           # HIS 只读适配器（版本/每日刷新/待刷新拦截）
-│   ├── llm.py           # 预填引擎：规则模式（默认）/ 千问本地模式（预留）
+│   ├── llm.py           # 预填引擎：规则模式（默认）/ Ollama 千问 / transformers
 │   ├── workflow.py      # 随访任务状态机：预填→确认→交接→闭环
+│   ├── harness.py       # 智能体 harness：受限工具循环（模型提议→白名单校验→执行→观察回喂）
 │   └── api.py           # 本地 HTTP API（FastAPI 实现，自动交互文档 /docs）
 └── tests/
-    └── verify.py        # 端到端验证脚本（26 条红线断言）
+    └── verify.py        # 端到端验证脚本（38 条红线断言）
 ```
 
 ## 启动与自测
@@ -27,13 +28,16 @@ followup-agent/
 # 1) 安装依赖（PyYAML + FastAPI + uvicorn）
 python -m pip install -r requirements.txt
 
-# 2) 自测：26 条数据红线断言（应输出 26/26 通过，退出码 0）
+# 2) 自测：38 条数据红线断言（应输出 38/38 通过，退出码 0）
 python tests/verify.py
 
 # 3) 演示：离线跑通全流程（红旗拦截→预填→确认→交接→闭环→三次未接）
 python main.py demo
 
-# 4) 启动本地 API（只绑 127.0.0.1）
+# 4) 智能体 harness 循环演示（需先启用 Ollama，见下文；未启用会打印启用指引）
+python main.py agent
+
+# 5) 启动本地 API（只绑 127.0.0.1）
 python main.py api
 ```
 
@@ -100,6 +104,25 @@ ollama pull qwen3:8b
 
 **方式二：transformers 本地权重**：需确认显卡配置，并在 `llm.revision`
 锁定权重版本 commit（未锁定时系统拒绝启动模型预填，保证回放可复现）。
+
+## 智能体 harness（受限工具循环）
+
+`app/harness.py` 实现了一个标准智能体 harness：**模型只负责"想"（每轮提议一个 JSON 动作），
+harness 负责"做"（校验→执行→把观察喂回模型），循环直到完成或触发终止条件**。
+
+与通用 harness 的关键区别（评审重点）：医疗场景下 AI 不能自主决策，所以控制权被刻意锁死——
+
+- **工具白名单**（`config.yaml harness.allowed_tools`）：只有 `get_patients`（只读快照）、
+  `prefill_draft`（生成草稿）、`get_task`（查状态）三个只读/草稿类工具；
+  **确认、交接、覆盖记录、写 HIS 永远不在名单内**——AI 请求即被拒绝并回喂，反复越权（≥2 次）终止转人工（f15/f23/f32）。
+- **每轮输出先过 f22 越权审查**：模型文本出现"诊断/调药"等禁止词，循环立即终止并标记升级。
+- **工具触发红旗（f11）立即终止**：任务冻结待人工升级。
+- **迭代上限 6 轮 + 全程 trace 留痕**：每轮的模型输出、动作、观察均可事后审计。
+- **产出永远标记 `draft: true`**：循环结束后 `requires` 明确列出必须由护士完成的人工动作。
+
+启用方式与 Ollama 相同（`llm.provider: ollama`）；规则模式下 `python main.py agent`
+会明确拒绝并打印指引，绝不假装成功。API 调用：`POST /agent/run`，body 为
+`{"instruction": "查看今日患者名单，为其中的患者逐一生成随访预填草稿建议"}`。
 
 ## 已知边界
 

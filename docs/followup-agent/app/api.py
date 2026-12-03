@@ -44,6 +44,10 @@ class NoAnswerReq(BaseModel):                        # POST /no_answer 的请求
     """记录未接通的请求体。入参：task_id。失败时：缺失自动 422。"""
     task_id: str                                     # 任务号（必填）
 
+class AgentRunReq(BaseModel):                        # POST /agent/run 的请求体模型
+    """启动智能体 harness 循环的请求体。入参：instruction 任务指令。失败时：缺失自动 422。"""
+    instruction: str                                 # 给智能体的中文任务指令（必填）
+
 # ---------- 业务依赖（取任务 / 取快照），复用原标准库版本的校验逻辑 ----------
 
 def _ok(data) -> dict:                               # 统一成功结构工厂
@@ -136,6 +140,16 @@ def no_answer(req: NoAnswerReq):
     if task is None:                                 # 任务不存在
         return _fail("TASK_NOT_FOUND", "任务不存在", 404)  # 统一 404
     return task.mark_no_answer()                     # 转调业务方法（计数+建议）
+
+@app.post("/agent/run")                              # 智能体 harness 循环入口
+def agent_run(req: AgentRunReq):
+    """启动受限智能体循环（模型提议动作 → 白名单校验 → 执行 → 观察回喂）。入参：req（instruction 必填）。出参：统一结构，data 含 summary/tasks/trace/requires。失败时：模型不可用返回 MODEL_UNAVAILABLE。"""
+    from .harness import AgentHarness                # 局部导入 harness（依赖 llm 节的 ollama 配置）
+    h = AgentHarness(_CFG, _ADAPTER)                 # 创建 harness 实例（每次运行隔离状态）
+    result = h.run(req.instruction)                  # 跑主循环（内部含全部红线卡点与留痕）
+    if not result["ok"]:                             # 模型层失败
+        return _fail(result["error"]["code"], result["error"]["msg"])  # 统一失败结构
+    return _ok(result["data"])                       # 返回循环结果（trace 全程可审计）
 
 def serve(cfg):                                      # 启动服务
     """启动 FastAPI 服务。入参：cfg 配置实例。出参：无（阻塞运行）。失败时：端口占用抛 OSError。"""

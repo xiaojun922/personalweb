@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""main.py：命令行入口——demo 演示全流程 / api 启动本地服务 / verify 运行验证脚本。"""
+"""main.py：命令行入口——demo 演示全流程 / agent 智能体循环演示 / api 启动本地服务 / verify 运行验证脚本。"""
 
 import sys                                           # 引入 sys 读取命令行参数
 
@@ -33,6 +33,28 @@ def _demo():                                         # demo 子命令：离线�
     print("[8] 三次未接处置：", r["data"]["note"])     # 打印搁置说明（阈值未拍板提示）
 
 
+def _agent():                                        # agent 子命令：跑一次 harness 循环
+    """启动受限智能体循环演示：模型逐轮提议动作，白名单校验后执行并回喂观察。入参：无。出参：无（打印循环过程）。失败时：Ollama 未安装打印安装指引后退出。"""
+    from app import Config, HisReadonlyAdapter       # 导入核心组件
+    from app.harness import AgentHarness             # 导入 harness
+    cfg = Config()                                   # 加载配置
+    adapter = HisReadonlyAdapter(cfg)                # 创建只读适配器（harness 的 get_patients 工具要用）
+    print(f"[agent] harness 启动：模型={cfg.get('llm.model_id')}，白名单={cfg.get('harness.allowed_tools')}")  # 打印运行参数
+    h = AgentHarness(cfg, adapter)                   # 创建 harness 实例
+    result = h.run("查看今日患者名单，为其中的患者逐一生成随访预填草稿建议，然后汇报完成情况")  # 执行循环
+    if not result["ok"]:                             # 模型不可用
+        print(f"[agent] 未执行：{result['error']['msg']}")  # 打印原因
+        print("[agent] 启用方法：① 安装 Ollama；② ollama pull qwen3:8b；③ config.yaml 里 llm.provider 改为 ollama")  # 打印启用指引
+        return                                       # 结束（不假装成功）
+    for entry in result["data"]["trace"]:            # 逐轮打印留痕
+        act = entry["action"] or {}                  # 动作可能为 None（格式错误轮）
+        label = act.get("tool") or ("finish" if act.get("finish") else "格式错误/被拦截")  # 生成轮次标签
+        print(f"  第{entry['step']}轮 [{label}] 观察：{entry['observation']}")  # 打印本轮观察
+    print("[agent] 汇总：", result["data"]["summary"] or "未给出")  # 打印模型摘要
+    print("[agent] 终止原因：", result["data"]["escalated"] or "正常完成")  # 打印是否触发升级
+    print("[agent] 待人工动作：", result["data"]["requires"])  # 打印必须由人完成的后续（f12）
+
+
 def _api():                                          # api 子命令：启动本地服务
     """启动本地 HTTP API。入参：无。出参：无（阻塞）。失败时：端口占用抛异常退出。"""
     from app import Config                           # 导入配置
@@ -50,4 +72,4 @@ def _verify():                                       # verify 子命令：转调
 
 if __name__ == "__main__":                           # 命令行入口
     cmd = sys.argv[1] if len(sys.argv) > 1 else "demo"  # 缺省执行 demo
-    {"demo": _demo, "api": _api, "verify": _verify}.get(cmd, _demo)()  # 按子命令分发，未知命令回退 demo
+    {"demo": _demo, "agent": _agent, "api": _api, "verify": _verify}.get(cmd, _demo)()  # 按子命令分发，未知命令回退 demo

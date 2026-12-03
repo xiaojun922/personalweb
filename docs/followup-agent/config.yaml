@@ -63,6 +63,14 @@ handoff:                         # 交接节（对应 f23 硬约束）
     - "未解决事项"
   message_equals_transfer: false # 发消息不等于责任转移：固定 false，必须接手人显式确认才闭环
 
+harness:                         # 智能体 harness 节（受限工具循环）
+  max_iterations: 6              # 单次运行迭代上限：防止模型循环空转（AI 行为必须有界）
+  violation_limit: 2             # 越权容忍次数：模型反复请求白名单外工具时终止并转人工
+  allowed_tools:                 # 工具白名单：AI 只能提议这些动作；确认/交接/覆盖/写 HIS 永远不在名单内（f15/f23/f32）
+    - "get_patients"             # 拉只读患者快照
+    - "prefill_draft"            # 生成预填草稿（产出仅为草稿，须护士确认）
+    - "get_task"                 # 查询任务状态（只读）
+
 metrics:                         # 验收指标节（对应 f53：口径未固定前不得用于验收）
   completion_target: 0.85        # 7 天随访完成率目标 85%（占位）
   metric_denominator_fixed: false      # 分母/统计周期/排除规则是否已由业务负责人固定：false=所有完成率数字仅作演示，不算验收
