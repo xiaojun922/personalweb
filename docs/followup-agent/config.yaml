@@ -1,0 +1,77 @@
+# ============================================================
+# 出院随访与患者协作 · 智能体系统 全局配置
+# 规则：所有阈值/词表/模型/路径集中在此文件，禁止写死在代码里；
+#       禁止在本文件或代码中存放密钥（当前为纯离线演示，无密钥项）。
+# 依据：调研材料 healthcare-f01/f02/f05/f10/f11/f15/f21/f22/f23/f32/f34/f50/f53/f54
+# ============================================================
+
+system:                          # 系统级配置节
+  name: "出院随访智能体系统"      # 系统名（占位，待确认后修改）
+  demo_mode: true                # true=仅使用内置合成演示数据，绝不连接真实 HIS
+  api_host: "127.0.0.1"          # 本地 API 监听地址（只绑回环，避免患者数据暴露到局域网）
+  api_port: 8710                 # 本地 API 端口（可改，避免占用常用端口）
+
+his:                             # HIS 数据接入节（对应 f32/f34 硬约束）
+  mode: "readonly"               # 只读模式固定为 readonly；代码层禁止出现任何写入 HIS 的路径
+  refresh: "daily"               # f34：试点数据每日一次刷新
+  stale_after_days: 1            # f34：超过一个周期未刷新的数据标记"待刷新"
+
+safety:                          # 安全审查节（对应 f11/f15/f22/f52 硬约束）
+  redflag_keywords:              # 危险信号词表：命中即停止问卷、立即按院内流程升级
+    - "呼吸困难"                  # 示例词，来自 f11 的访谈原话
+    - "胸痛"                     # 示例词，需专科医生审定后扩充（f21：模板/规则须专科审核）
+    - "意识模糊"                  # 示例词，同上
+    - "大量出血"                  # 示例词，同上
+    - "持续高热"                  # 示例词，同上
+  redflag_threshold_confirmed: false   # 词表是否已经专科审定：false=未经审定，仅作演示兜底，不得用于真实升级判定
+  forbidden_output_terms:        # AI 输出中出现以下词即拦截，防止越权表述（f22）
+    - "诊断"
+    - "调整用药"
+    - "建议停药"
+    - "建议加药"
+    - "处方"
+
+roles:                           # 角色-权限矩阵：每格取值 auto=可自动 / confirm=须人工确认 / deny=禁止
+  nurse:                         # 随访护士（林亦舟）
+    prefill_confirm: "auto"      # 护士确认预填结果入库：允许（记录只追加、不覆盖，f15）
+    record_override: "deny"      # 覆盖已确认记录：禁止（f15 未经专科确认不得覆盖原记录）
+    schedule_adjust: "auto"      # 排程微调：允许（排程辅助属于授权范围）
+    handoff_submit: "auto"       # 发起交接：允许（但闭环必须等接手人确认，f23）
+  specialist:                    # 专科医生（唐映秋）
+    redflag_review: "auto"       # 红旗复核：允许（诊疗决策本就归属医生，f20）
+    record_override: "confirm"   # 覆盖记录：须医生本人再次确认（危险症状场景 f15）
+    questionnaire_publish: "confirm"   # 问卷模板发布：须确认（f21 模板专科审核后发布）
+  service_manager:               # 患者服务经理（叶书）
+    complaint_accept: "auto"     # 投诉受理：允许（f54 受理归患者服务经理）
+    outcome_commit: "deny"       # 向患者承诺赔偿/结果：禁止（f54 未确认前不承诺）
+  info_engineer:                 # 信息工程师（秦芮）
+    his_write: "deny"            # 任何角色都不存在 HIS 写入权限（f32 只读红线）
+
+followup:                        # 随访排程节（对应 f10/f50）
+  max_no_answer: 3               # 三次未接搁置：沿用现状默认值
+  no_answer_rule_confirmed: false      # 该阈值是否经护理部书面拍板：false=一线提议，系统只搁置并挂起"待升级规则确认"，不自动判定安全
+  contact_window: "evening"      # 触达时段偏好：晚间（f50 患者偏好晚间接听）
+  assist_family_contact: true    # 老年患者允许家属协助触达（f50），不许只推手机链接
+
+handoff:                         # 交接节（对应 f23 硬约束）
+  required_fields:               # 交接六要素：缺一不可，缺项直接拒绝发起
+    - "出院批次"
+    - "授权状态"
+    - "专科问卷"
+    - "护士确认记录"
+    - "当前版本"
+    - "未解决事项"
+  message_equals_transfer: false # 发消息不等于责任转移：固定 false，必须接手人显式确认才闭环
+
+metrics:                         # 验收指标节（对应 f53：口径未固定前不得用于验收）
+  completion_target: 0.85        # 7 天随访完成率目标 85%（占位）
+  metric_denominator_fixed: false      # 分母/统计周期/排除规则是否已由业务负责人固定：false=所有完成率数字仅作演示，不算验收
+
+llm:                             # 模型节（默认规则模式，可切换 Ollama 本地千问）
+  provider: "none"               # none=规则模式（零依赖可跑，默认）；ollama=本地 Ollama 千问（推荐）；transformers=本地权重直载
+  ollama_base_url: "http://127.0.0.1:11434"  # Ollama 服务地址（本机默认端口；数据不出域）
+  model_id: "qwen3:8b"           # Ollama 模型名（ollama pull qwen3:8b 后与之一致）；transformers 模式填 HF ID
+  quantization: "q4"             # 量化档位说明（Ollama 默认即 Q4_K_M）
+  revision: ""                   # 权重版本锁定 commit（transformers 模式必填；Ollama 模式以 tag 锁定可留空）
+  device: "cpu"                  # 推理设备说明；启用 transformers 前必须先确认显卡配置
+  fallback_to_rules: true        # 模型不可用/抽取为空时自动降级规则模式（降级留痕供审计）

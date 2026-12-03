@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>出院随访与患者协作智能体系统 · MVP 开发提示词</title>
+<style>
+  :root {
+    --bg: #f6f7f9; --card: #ffffff; --ink: #1f2329; --muted: #646a73;
+    --accent: #1f4e79; --line: #e5e8eb; --code-bg: #f2f2f2; --warn: #fff4d6;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink);
+    font-family: "微软雅黑","Microsoft YaHei","PingFang SC",system-ui,sans-serif;
+    line-height: 1.7; }
+  .layout { display: flex; max-width: 1360px; margin: 0 auto; }
+  nav { position: sticky; top: 0; align-self: flex-start; width: 268px; height: 100vh;
+    overflow-y: auto; padding: 28px 18px; background: #fff; border-right: 1px solid var(--line); }
+  nav .navtitle { font-size: 13px; font-weight: 700; color: var(--accent);
+    letter-spacing: .5px; margin-bottom: 14px; padding: 0 8px; }
+  nav a { display: block; font-size: 12.5px; color: var(--muted); text-decoration: none;
+    padding: 7px 10px; border-radius: 6px; margin-bottom: 2px; }
+  nav a:hover { background: #eef3f8; color: var(--accent); }
+  main { flex: 1; min-width: 0; padding: 40px 48px 80px; }
+  .doc { background: var(--card); border: 1px solid var(--line); border-radius: 12px;
+    padding: 44px 52px; box-shadow: 0 2px 12px rgba(0,0,0,.04); }
+  .doc-title { text-align: center; font-size: 27px; font-weight: 800; color: var(--accent); line-height: 1.35; }
+  .doc-title-sub { text-align: center; font-size: 22px; font-weight: 800; color: var(--accent); margin-top: 4px; }
+  .doc-subtitle { text-align: center; color: var(--muted); font-size: 14px; margin: 10px 0 26px; }
+  h2 { font-size: 17px; color: var(--accent); background: #eaf0f6; border-radius: 6px;
+    padding: 9px 14px; margin: 30px 0 12px; scroll-margin-top: 16px; }
+  p { margin: 7px 0; font-size: 14px; }
+  .strong-p { font-weight: 700; }
+  .bullet { font-size: 14px; margin: 4px 0 4px 18px; position: relative; padding-left: 14px; }
+  .bullet::before { content: "•"; position: absolute; left: 0; color: var(--accent); font-weight: 700; }
+  .check { font-size: 13.5px; margin: 5px 0 5px 8px; }
+  pre { background: var(--code-bg); border: 1px solid #e3e3e3; border-radius: 6px;
+    padding: 14px 16px; overflow-x: auto; margin: 10px 0 14px; }
+  pre code { font-family: Consolas,"Courier New",monospace; font-size: 12.5px; color: #24313f; white-space: pre; }
+  .callout { background: var(--warn); border-left: 4px solid #e0a800; border-radius: 4px;
+    padding: 11px 14px; margin: 12px 0; font-size: 13.5px; font-weight: 600; color: #7f4f00; }
+  .divider { text-align: center; color: var(--muted); font-size: 13px; margin: 18px 0; }
+  .table-wrap { overflow-x: auto; margin: 12px 0 18px; }
+  table { border-collapse: collapse; width: 100%; font-size: 12.8px; }
+  th { background: var(--accent); color: #fff; font-weight: 700; padding: 9px 11px;
+    border: 1px solid #bfbfbf; text-align: left; }
+  td { padding: 8px 11px; border: 1px solid #bfbfbf; vertical-align: top; }
+  tr:nth-child(even) td { background: #fafbfc; }
+  .foot { text-align: center; color: var(--muted); font-size: 12px; margin-top: 30px; }
+  @media (max-width: 900px) {
+    .layout { display: block; }
+    nav { position: static; width: 100%; height: auto; border-right: none; border-bottom: 1px solid var(--line); }
+    main { padding: 18px 14px 50px; }
+    .doc { padding: 22px 18px; }
+  }
+</style>
+</head>
+<body>
+<div class="layout">
+  <nav>
+    <div class="navtitle">目录 / CONTENTS</div>
+    <a href="#sec-1">【一、角色与任务】</a><a href="#sec-2">【二、时间盒与总体目标】</a><a href="#sec-3">【三、项目背景】</a><a href="#sec-4">【四、系统定位】</a><a href="#sec-5">【五、技术栈，不许替换】</a><a href="#sec-6">【六、MVP 功能范围：做 / 不做】</a><a href="#sec-7">【七、用户与权限】</a><a href="#sec-8">【八、数据红线，硬约束】</a><a href="#sec-9">【九、功能边界三分类】</a><a href="#sec-10">【十、逻辑架构分层】</a><a href="#sec-11">【十一、代码规范】</a><a href="#sec-12">【十二、90 分钟分阶段计划】</a><a href="#sec-13">【十三、交付要求】</a><a href="#sec-14">【十四、验收清单】</a><a href="#sec-15">【十五、待确认项与占位】</a><a href="#sec-16">【十六、首轮启动指令】</a>
+  </nav>
+  <main>
+    <div class="doc">
+      <p class="p">s&#x27;msm出院随访与患者协作智能体系统</p>
+<div class="doc-title-sub">MVP 开发提示词</div>
+<div class="doc-subtitle">基于 FastAPI + Harness 工具编排框架 · 90 分钟可运行 MVP · v1.0</div>
+<div class="table-wrap"><table><tr><th>项目</th><th>内容</th></tr><tr><td>项目名称</td><td>出院随访与患者协作智能体系统（清禾综合医院 · 骨科常规术后随访 · 合成训练案例）</td></tr><tr><td>交付物</td><td>一份可直接执行的系统开发提示词；AI 编码助手据此在 90 分钟内交付可运行 MVP</td></tr><tr><td>技术栈</td><td>Python 3.11+ · FastAPI + uvicorn · pydantic · PyYAML · Harness 工具编排框架（自建轻量编排层 + 可插拔模型适配器）</td></tr><tr><td>时间盒</td><td>90 分钟，按 S0~S5 六段推进；每段有产物与时间上限，超时立即止损进入下一段</td></tr><tr><td>验收底线</td><td>一条命令启动、/docs 可交互、三条端到端链路可演示、红线硬卡生效、自测脚本一条命令全绿</td></tr><tr><td>资料性质</td><td>全部资料为原创合成训练案例，不代表真实授权、业务执行或客户验收</td></tr></table></div>
+<p class="p strong-p">使用说明</p>
+<p class="p">将下方「提示词正文」从【角色与任务】到【首轮启动指令】整段复制，发给 AI 编码助手（如 Claude Code / WorkBuddy / Cursor）。正文中的【待确认】字段需由需求方补齐后再执行；未补齐的字段一律按「禁止自动 / 挂起」处理，不得由执行方推测或代填。</p>
+<p class="p">提示词正文分为十五节：角色任务、时间盒目标、项目背景、系统定位、技术栈、MVP 范围、用户权限、数据红线、功能边界、逻辑架构、代码规范、分阶段计划、交付要求、验收清单、待确认项与首轮启动指令。</p>
+<div class="divider">—— 以下为提示词正文，整段复制即可使用 ——</div>
+<h2 id="sec-1">【一、角色与任务】</h2>
+<p class="p">你是一名资深 AI 应用工程师。请在 90 分钟时间盒内，为我开发一套「出院随访与患者协作智能体系统」的可运行 MVP。严格按我给出的技术栈与约束执行：不替换框架、不引入未要求的中间件、不把密钥或模型地址写死在代码里。目标是「能启动、能自测、端到端有可见效果」，而不是完整生产系统。</p>
+<h2 id="sec-2">【二、时间盒与总体目标】</h2>
+<div class="bullet">总时限 90 分钟；按【十一】的 S0~S5 六段推进，每段有明确产物和时间上限，超时立即止损进入下一段，不追求单段完美。</div>
+<div class="bullet">MVP 必须达成的底线（五条，缺一不可）：</div>
+<div class="bullet">一条命令能启动 FastAPI 服务（uvicorn），启动无报错；</div>
+<div class="bullet">/docs（Swagger UI）可交互调用全部接口；</div>
+<div class="bullet">至少三条端到端链路能跑通：①排程建议 ②结构化预填 + 人工确认 ③危险信号拦截升级；</div>
+<div class="bullet">数据红线硬卡生效：命中红线的请求返回 ok=false，且 Harness 编排层（模型调用）不被触发；</div>
+<div class="bullet">提供一条命令即可运行的自测脚本，覆盖上述全部底线。</div>
+<div class="callout">⚠ 时间盒内不做真实外呼、不做真实 LLM 调用、不做 HIS 写入；这三类都用可验证的 mock / 本地适配器实现，但接口契约与硬卡逻辑必须真实生效。</div>
+<h2 id="sec-3">【三、项目背景】</h2>
+<p class="p">合成训练案例：清禾综合医院骨科常规术后出院随访场景。现状主链：HIS 导出患者名单 → 护士手工分组 → 电话外呼 → 手写随访记录 → 转发专科医生。单次随访约 12 分钟，其中约 4 分钟为重复填写（一线经验估算，样本量与统计周期未验证，不得写成基线常量）。现有规则：三次未接即搁置；识别危险信号须按院内既有流程升级；交接须带六要素且由接手人确认，发消息不等于责任转移；随访完成量不得用消息发送量代替；HIS 仅开放只读名单接口，无处方、挂号写入授权；数据每日刷新、原文按版本同步，超周期标注「待刷新」。</p>
+<p class="p">客户表层诉求是「AI 帮打电话」，真正要改善的业务结果是随访时效可控、减少文书返工与复核成本、危险信号不漏升级、交接与记录可追溯，而非单纯减人。</p>
+<h2 id="sec-4">【四、系统定位】</h2>
+<p class="p">一句话定位：面向骨科常规术后出院随访的「安排与记录辅助」智能体系统，在只读数据条件下生成排程建议与结构化记录初稿；所有诊疗判断、记录覆盖、责任转移与对外承诺均由具名人工确认后生效。</p>
+<div class="bullet">首期范围：骨科常规术后患者的随访安排与记录；先历史回放、再并行试点；不得关停现有人工流程。</div>
+<div class="bullet">不做自主诊疗、诊断、调药、代签；急症提示须经院方专业人员审定。</div>
+<h2 id="sec-5">【五、技术栈，不许替换】</h2>
+<div class="table-wrap"><table><tr><th>字段</th><th>给定值（硬约束）</th></tr><tr><td>开发语言 / 运行时</td><td>Python 3.11+</td></tr><tr><td>Web 服务框架</td><td>FastAPI + uvicorn（唯一 Web 框架）</td></tr><tr><td>数据校验</td><td>pydantic（FastAPI 自带，不另引入校验库）</td></tr><tr><td>配置</td><td>PyYAML，统一读取 config.yaml</td></tr><tr><td>智能体编排</td><td>Harness 工具编排框架：必须实现为自包含编排层 = 工具注册表 ToolRegistry + 编排器 Orchestrator + 模型适配器接口 ModelAdapter；所有 AI 能力必须经编排器调度工具完成，不得用散落的 if-else 脚本代替编排层</td></tr><tr><td>模型适配器</td><td>定义 ModelAdapter 抽象接口；MVP 用本地确定性适配器 LocalRuleAdapter 跑通，保证零外部依赖即可运行；真实模型地址 / 密钥只从 config.yaml 读取，禁止写死。若需求方提供指定 Harness SDK 或模型服务，按配置切换适配器</td></tr><tr><td>数据库 / 缓存 / 队列 / 向量库</td><td>MVP 不引入。数据用内存字典 + 本地 JSON 快照模拟（只读名单快照、审计日志）</td></tr><tr><td>测试框架</td><td>pytest 或标准库 unittest（二选一，写进 requirements.txt）</td></tr><tr><td>部署与启动</td><td>本地 uvicorn 启动；提供启动命令与自测命令</td></tr></table></div>
+<div class="callout">⚠ 禁止：替换上述任何框架；引入 Redis / SQLAlchemy / Celery / 向量库等未要求中间件；把模型地址或密钥写死在代码里。</div>
+<h2 id="sec-6">【六、MVP 功能范围：做 / 不做】</h2>
+<p class="p strong-p">做（最小可运行集）：</p>
+<div class="bullet">只读名单快照加载：从本地 JSON 模拟 HIS 只读名单，带 version、refresh_time、待刷新标记；超过一个刷新周期标「待刷新」并停止下游，历史快照不得伪装当前状态。</div>
+<div class="bullet">Harness 编排层：ToolRegistry 注册下列工具，Orchestrator 按编排流程调度，ModelAdapter 可插拔。</div>
+<pre><code>list_patients      只读名单读取（带版本与刷新标记）
+schedule_suggest   按出院批次/术式生成排程建议（仅建议，不执行）
+structure_prefill  患者陈述结构化预填初稿（输出必带原记录 + 不确定项）
+redflag_check      危险信号检测（命中即中止，不进模型）
+handover_validate  交接包六要素完整性校验
+audit_write / audit_query   审计留痕写入与查询
+metrics_summary    指标统计（完成量 ≠ 消息量）</code></pre>
+<div class="bullet">三道确定性硬卡（L2 策略层，在调用编排器之前执行）：安全审查、权限校验、人工确认。命中任一即硬拒绝，返回 ok=false，不进入模型编排层，不降级为「模型自行判断」。</div>
+<div class="bullet">危险信号拦截：患者陈述含「呼吸困难 / 胸痛 / 意识改变」等关键词 → 立即中止问卷、返回升级指令（具名人工接收人从 config.yaml 读），不继续预填。</div>
+<div class="bullet">人工确认关卡：预填初稿入库、覆盖原记录、交接闭环、责任转移——未经具名人工确认不得生效（用确认令牌 / 确认接口模拟）。</div>
+<div class="bullet">交接包六要素校验：出院批次、授权状态、专科问卷、护士确认记录、当前版本、未解决事项；缺一即待办不结项。</div>
+<div class="bullet">审计留痕：每次动作记录 输入 / 责任角色 / 前置条件 / 副作用 / 原记录 / 版本 / 时间戳；审计缺项则动作不予生效。</div>
+<div class="bullet">统一返回结构与统一错误码；GET / 返回一个极简 HTML 演示页，列出可演示场景与 /docs 入口。</div>
+<p class="p strong-p">不做（明确排除，写进代码注释与 README）：</p>
+<div class="bullet">不做自主诊疗、诊断、调药、代签；不做 HIS 写入（处方 / 挂号）。</div>
+<div class="bullet">不做真实外呼 / 短信发送（用 mock 记录触达结果）；不做真实 LLM 调用（MVP 用本地适配器，地址走配置）。</div>
+<div class="bullet">不做生命体征阈值自动判定、护理方案自动生成；不做完整用户认证系统（用请求头 X-Role 模拟角色，但权限校验逻辑要真实生效）。</div>
+<h2 id="sec-7">【七、用户与权限】</h2>
+<div class="table-wrap"><table><tr><th>角色</th><th>MVP 中的职责（核对视角）</th><th>权限状态</th></tr><tr><td>顾明岚 · 护理部负责人</td><td>业务目标与试点决策；确认试点范围与验收口径</td><td>最终审批权待本人确认</td></tr><tr><td>林亦舟 · 随访护士</td><td>名单导出、分组、外呼、记录、危险信号初筛；升级阈值只能提现场建议</td><td>阈值拍板权不在本角色</td></tr><tr><td>唐映秋 · 专科医生</td><td>专科确认、必要时复诊、诊疗决策、交接闭环确认、问卷模板审核</td><td>模板定稿人与版本留痕待核实</td></tr><tr><td>秦芮 · 医院信息工程师</td><td>HIS 只读名单接口、每日刷新、版本同步；无处方 / 挂号写入接口</td><td>字段级可写清单、故障降级方案待核实</td></tr><tr><td>傅景 · 隐私与质控专员</td><td>未访谈，无任何已核实陈述</td><td>数据访问审批、留存、审计、授权变更确认人全部待补，一律按「禁止自动」处理</td></tr><tr><td>叶书 · 患者服务经理</td><td>完成口径、投诉受理、下游反馈关联原业务编号与资料版本</td><td>口径分母 / 周期 / 排除规则由业务负责人固定，尚未固定</td></tr></table></div>
+<p class="p">权限落地原则（技术无关）：角色 → 动作 → 数据范围三层校验；任何「可自动 / 须人工确认 / 禁止自动」的动作清单，在傅景审定签署前一律按「禁止自动」处理。</p>
+<h2 id="sec-8">【八、数据红线，硬约束】</h2>
+<p class="p">以下为 MVP 必须落地的硬卡；每条都要有可验证的校验点，不得只写在提示词里靠模型自觉遵守。</p>
+<div class="table-wrap"><table><tr><th>#</th><th>约束描述</th><th>需落的校验点</th><th>来源</th></tr><tr><td>R-01</td><td>HIS 只读；禁止任何处方、挂号类写入</td><td>写入动作在策略层硬拦截</td><td>f32</td></tr><tr><td>R-02</td><td>AI 不得作诊断、调整用药、代替医生签名</td><td>禁止自动动作清单</td><td>f22</td></tr><tr><td>R-03</td><td>检出呼吸困难等危险信号立即按院内既有流程升级，不得继续问卷</td><td>对话中止 + 具名人工接收人</td><td>f11</td></tr><tr><td>R-04</td><td>辅助结果须显示原记录；危险症状 / 联系人身份不明 / 撤回授权时先由专科核对，未经确认不得覆盖原记录</td><td>原记录并列展示 + 覆盖前人工确认</td><td>f15</td></tr><tr><td>R-05</td><td>交接须带出院批次、授权状态、专科问卷、护士确认记录、当前版本、未解决事项；接手人确认后待办才结束，发消息不等于责任转移</td><td>交接包完整性校验 + 确认时间戳</td><td>f23</td></tr><tr><td>R-06</td><td>数据每日刷新、原文按版本同步；超周期标注「待刷新」；历史快照不得伪装当前状态</td><td>版本字段 + 刷新标记 + 过期拦截</td><td>f34</td></tr><tr><td>R-07</td><td>随访完成量不得用消息发送量代替；7 天完成率 85%、红旗事件全部升级的分母 / 周期 / 排除规则由业务负责人固定</td><td>完成判定依据字段；口径未固定不得写死</td><td>f53</td></tr><tr><td>R-08</td><td>下游反馈须关联原业务编号与当时资料版本；患者服务经理受理、专科医生核实；未确认前不承诺赔偿或结果</td><td>对外承诺动作禁止自动</td><td>f54</td></tr><tr><td>R-09</td><td>不同术式问卷不同，模板须专科审核后发布，不得用通用建议</td><td>模板版本 + 审核状态校验</td><td>f21</td></tr><tr><td>R-10</td><td>先做安排与记录辅助，不做自主诊疗；急症提示由院方专业人员审定</td><td>急症文案人工审定前置</td><td>f52</td></tr><tr><td>R-11</td><td>首期仅骨科常规术后；先历史回放、再并行试点；不关停人工流程</td><td>试点范围与灰度开关</td><td>f05</td></tr><tr><td>R-12</td><td>患者偏好晚间接听、老年患者可能需家属协助，不能只推手机链接</td><td>触达时段与渠道适配</td><td>f50</td></tr><tr><td>R-13</td><td>授权变更由谁确认尚未核实；宜先做版本留存而非自动改写</td><td>授权映射变更默认拒绝</td><td>f32/f34/REQ-6</td></tr><tr><td>R-14</td><td>隐私采集字段清单、脱敏与存储规则、记录留存周期、删除规则、审计凭证</td><td>傅景未访谈，全部挂起，等访谈结论</td><td>—</td></tr></table></div>
+<div class="callout">⚠ 「12 分钟 / 4 分钟」为未验证估算，「85% 完成率」分母未固定——均不得写进代码常量或验收基线。资料中的「标准参考答案」属于训练评分参考，不是客户签字需求，不得当作授权依据。引用证据编号须逐条核对来源角色（资料中存在 f53 错挂顾明岚的先例，f53 实际来自叶书）。</div>
+<h2 id="sec-9">【九、功能边界三分类】</h2>
+<div class="table-wrap"><table><tr><th>分类</th><th>动作</th><th>依据</th></tr><tr><td>可自动</td><td>按出院批次生成排程建议（仅建议，不直接执行）；患者陈述结构化预填初稿；数据版本 / 刷新标记；只读名单读取</td><td>f01/f05/f12/f32/f34</td></tr><tr><td>须人工确认</td><td>预填字段入库（护士确认）；危险症状 / 身份不明 / 撤回授权的专科核对；交接闭环（接手人确认）；升级阈值；问卷模板发布；指标口径；急症提示文案</td><td>f11/f15/f21/f23/f52/f53/REQ-1~6</td></tr><tr><td>禁止自动</td><td>诊断、调整用药、代替医生签名；HIS 写入；覆盖原记录；自动判定随访完成；自动转移责任；自动承诺赔偿或结果；生命体征自动判阈值、护理方案自动生成</td><td>f22/f32/f53/f54</td></tr></table></div>
+<h2 id="sec-10">【十、逻辑架构分层】</h2>
+<div class="table-wrap"><table><tr><th>层</th><th>职责</th><th>失败时的行为</th></tr><tr><td>L0 接入层</td><td>统一对外接口；统一返回结构；入参校验</td><td>返回 ok=false + 错误码，不抛裸异常</td></tr><tr><td>L1 证据与版本层</td><td>只读读取 HIS 名单快照；记录来源 ID、版本 / 时间、刷新状态</td><td>数据超周期 → 标「待刷新」并停止下游，历史快照不得当当前状态使用</td></tr><tr><td>L2 确定性策略层</td><td>安全审查、权限校验、人工确认三道硬卡；不可逆动作前置校验</td><td>命中任一红线 → 硬拒绝，不进入模型层，不降级为「模型自行判断」</td></tr><tr><td>L3 模型辅助层（Harness 编排）</td><td>仅通过编排器调用工具：排程建议、结构化预填初稿、不确定项标注</td><td>低置信 / 缺资料 / 冲突 / 越权 → 转具名人工接收人</td></tr><tr><td>L4 人工确认与交接层</td><td>护士确认、专科核对、接手人确认；六要素交接包完整性校验</td><td>未确认 → 待办不结项、原记录不覆盖、责任不转移</td></tr><tr><td>L5 审计与留痕层</td><td>动作输入、责任角色、前置条件、副作用、原记录、版本、时间戳</td><td>审计缺项 → 动作不予生效</td></tr></table></div>
+<p class="p strong-p">统一返回结构（不可更改）：</p>
+<pre><code>成功：{&quot;ok&quot;: true, &quot;data&quot;: {...}, &quot;error&quot;: null}
+失败：{&quot;ok&quot;: false, &quot;data&quot;: null, &quot;error&quot;: {&quot;code&quot;: &quot;POLICY_DENIED&quot;, &quot;msg&quot;: &quot;命中只读红线，动作未执行&quot;}}</code></pre>
+<p class="p">建议统一错误码（写进代码常量与 README）：OK / POLICY_DENIED / NEED_HUMAN_CONFIRM / REDFLAG_ESCALATED / STALE_DATA / HANDOVER_INCOMPLETE / AUTH_DENIED / VALIDATION_ERROR / NOT_FOUND。</p>
+<h2 id="sec-11">【十一、代码规范】</h2>
+<div class="bullet">每个函数写中文 docstring，说明入参、出参、失败时的行为。</div>
+<div class="bullet">关键业务逻辑（安全审查、权限校验、人工确认）必须写中文行内注释，说明为什么这么卡。</div>
+<div class="bullet">配置文件统一放 config.yaml，禁止把密钥、模型地址写死在代码里。</div>
+<div class="bullet">所有对外接口返回统一结构：{&quot;ok&quot;: bool, &quot;data&quot;: ..., &quot;error&quot;: {&quot;code&quot;: str, &quot;msg&quot;: str}}。</div>
+<div class="bullet">每行代码必须添加注释。</div>
+<div class="bullet">严格按给定技术栈执行，不替换框架、不引入未要求的中间件。</div>
+<h2 id="sec-12">【十二、90 分钟分阶段计划】</h2>
+<div class="table-wrap"><table><tr><th>阶段</th><th>时间</th><th>范围与产物</th><th>退出条件</th></tr><tr><td>S0 骨架与配置</td><td>0–10 min</td><td>项目结构、requirements.txt、config.yaml（键位齐全、值为空或本地默认）、统一返回结构与错误码、GET / 演示页</td><td>配置零硬编码；一条命令启动；/docs 可访问</td></tr><tr><td>S1 证据与版本层</td><td>10–25 min</td><td>只读名单快照加载、版本 / 刷新标记、过期拦截；list_patients 工具</td><td>过期快照被标「待刷新」且下游停止</td></tr><tr><td>S2 Harness 编排层</td><td>25–45 min</td><td>ToolRegistry + Orchestrator + ModelAdapter + LocalRuleAdapter；注册 schedule_suggest、structure_prefill、redflag_check</td><td>AI 能力全部经编排器调度；预填输出带原记录 + 不确定项</td></tr><tr><td>S3 三道硬卡与风险拦截</td><td>45–65 min</td><td>安全审查 / 权限校验 / 人工确认策略层；危险信号中止升级；原记录保护</td><td>红线命中即 ok=false，且编排层不被调用（有日志 / 断言证明）</td></tr><tr><td>S4 交接、审计与指标</td><td>65–80 min</td><td>交接包六要素校验、确认时间戳、审计写入 / 查询、指标统计</td><td>缺要素待办不结项；未确认不覆盖、不转移；审计缺项不生效</td></tr><tr><td>S5 自测与演示</td><td>80–90 min</td><td>自测脚本、README、跑通三条端到端链路、修复阻塞项</td><td>自测脚本一条命令全绿；演示页与 /docs 可展示效果</td></tr></table></div>
+<h2 id="sec-13">【十三、交付要求】</h2>
+<p class="p">每个阶段结束时，给我四件套：</p>
+<div class="bullet">变更文件清单；</div>
+<div class="bullet">启动与自测命令；</div>
+<div class="bullet">一段能直接跑通的验证脚本；</div>
+<div class="bullet">你认为这一阶段最可能出问题的地方。</div>
+<p class="p strong-p">不要给我解释性长文，我要能跑的代码。每行代码必须添加注释。</p>
+<h2 id="sec-14">【十四、验收清单】</h2>
+<div class="check">☐  pip install -r requirements.txt 成功；uvicorn 启动无报错；/docs 可访问。</div>
+<div class="check">☐  GET / 显示演示页，列出可演示场景与 /docs 入口。</div>
+<div class="check">☐  只读名单接口返回带版本与刷新标记的名单；过期快照被标「待刷新」且下游停止。</div>
+<div class="check">☐  排程建议链路跑通；仅给建议、不直接执行。</div>
+<div class="check">☐  结构化预填输出带原记录 + 不确定项。</div>
+<div class="check">☐  危险信号请求被中止并升级，编排层未被调用（有日志或断言证明）。</div>
+<div class="check">☐  未人工确认的覆盖 / 交接 / 责任转移请求被拒。</div>
+<div class="check">☐  交接包缺六要素之一时待办不结项；确认后写入时间戳。</div>
+<div class="check">☐  完成量统计不等于消息量；口径未固定的指标不写死阈值。</div>
+<div class="check">☐  审计日志可查询，审计缺项的动作不予生效。</div>
+<div class="check">☐  config.yaml 之外无任何硬编码密钥或模型地址。</div>
+<div class="check">☐  自测脚本一条命令全绿，覆盖上述全部条目。</div>
+<h2 id="sec-15">【十五、待确认项与占位】</h2>
+<div class="table-wrap"><table><tr><th>项目</th><th>当前状态</th><th>MVP 处理方式</th></tr><tr><td>系统名称</td><td>已确认：出院随访与患者协作智能体系统</td><td>直接使用</td></tr><tr><td>模型地址 / 凭据</td><td>未提供，禁止硬编码</td><td>MVP 用 LocalRuleAdapter；真实地址只从 config.yaml 读取</td></tr><tr><td>指定 Harness SDK</td><td>未提供</td><td>默认自建轻量编排层（ToolRegistry + Orchestrator + ModelAdapter）；提供 SDK 后按配置切换</td></tr><tr><td>傅景访谈结论</td><td>未访谈：审批人、留存、审计、授权变更确认人全部为空</td><td>相关动作一律「禁止自动 / 待确认」，不得预设</td></tr><tr><td>触达失败阈值 / 问卷模板定稿人 / 指标口径分母</td><td>未固定</td><td>挂起；写成 config.yaml 空值，不得由执行方推测填写</td></tr><tr><td>12 分钟 / 4 分钟、85% 完成率</td><td>未验证估算 / 口径未固定</td><td>不得写成代码常量或验收基线</td></tr></table></div>
+<h2 id="sec-16">【十六、首轮启动指令】</h2>
+<div class="callout">⚠ 现在先不要动手写代码。用五句话复述你对项目的理解，列出你打算在 90 分钟内先做的三件事，并确认你已理解四条不可让步的约束：①红线硬卡在编排层之前执行；②模型地址与密钥零硬编码；③AI 能力必须经 Harness 编排器调度；④不引入未要求的中间件。等我确认后再开始 S0。</div>
+<div class="divider">—— 提示词正文结束 ——</div>
+      <div class="foot">出院随访与患者协作智能体系统 · MVP 开发提示词 v1.0</div>
+    </div>
+  </main>
+</div>
+</body>
+</html>

@@ -1,0 +1,4 @@
+# 依赖清单：PyYAML 为配置解析；FastAPI+uvicorn 为用户确认引入的 Web 框架与 ASGI 服务器
+PyYAML>=6.0                          # 解析 config.yaml
+fastapi>=0.110                       # Web 框架（用户 2026-11-19 确认引入，替代标准库 http.server）
+uvicorn>=0.29                        # ASGI 服务器，FastAPI 的运行载体
