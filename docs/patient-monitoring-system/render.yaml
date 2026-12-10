@@ -1,0 +1,15 @@
+# Render Blueprint：用 GitHub 仓库一键部署，获得固定 https://xxx.onrender.com 地址
+services:
+  - type: web
+    name: patient-monitoring-system
+    env: python
+    plan: free
+    buildCommand: "pip install -r requirements.txt"
+    startCommand: "uvicorn app.api:app --host 0.0.0.0 --port $PORT"
+    envVars:
+      # 密钥在 Render 控制台配置，绝不写进代码或仓库
+      - key: HARNESS_API_KEY
+        sync: false
+      - key: PYTHONUNBUFFERED
+        value: "1"
+    healthCheckPath: /health
