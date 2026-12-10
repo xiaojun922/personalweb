@@ -92,7 +92,7 @@ python main.py verify         # 25 项红线断言
 python main.py api            # http://127.0.0.1:8765
 ```
 
-演示账号：`nurse01` / `doctor01` / `manager01` / `admin01`，密码 `123456`。
+演示账号：`head01` 护理部负责人（比普通医护多一项「人手安排」权限）/ `nurse01` 普通医护 / `doctor01` / `manager01` / `admin01`，密码 `123456`。
 
 ## License
 
