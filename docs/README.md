@@ -80,6 +80,20 @@ python tests/verify.py
 3. `demo_mode: true`，仅使用内置合成演示数据，未连接真实 HIS。
 4. 完成 85% 率目标为占位，分母口径经业务负责人固定前不作为验收依据。
 
+## 八、智能患者情况监测与记录系统（新增）
+
+完整可运行产物见 [patient-monitoring-system/](patient-monitoring-system/README.md)。该系统在上述资料基础上补齐了登录界面、智能咨询界面、SQLite 持久化、审计留痕，并把受限 harness 循环接入 OpenAI 兼容模型 API（密钥从 `.env` 读取，不入库）。
+
+```bash
+cd patient-monitoring-system
+python -m pip install -r requirements.txt
+cp .env.example .env          # 填入自己的 HARNESS_API_KEY
+python main.py verify         # 25 项红线断言
+python main.py api            # http://127.0.0.1:8765
+```
+
+演示账号：`nurse01` / `doctor01` / `manager01` / `admin01`，密码 `123456`。
+
 ## License
 
 [MIT](LICENSE)

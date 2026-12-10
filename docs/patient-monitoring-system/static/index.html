@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>清禾综合医院 · 智能患者随访监测系统</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <!-- ========== 登录界面 ========== -->
+  <div id="login-view" class="login-page">
+    <div class="login-bg"></div>
+    <div class="login-card">
+      <div class="brand">
+        <div class="brand-mark">+</div>
+        <div>
+          <h1>清禾综合医院</h1>
+          <p>智能患者情况监测与记录系统</p>
+        </div>
+      </div>
+      <div class="login-intro">
+        <span class="dot"></span> 受限 AI 辅助 · 具名人工确认 · 全程审计留痕
+      </div>
+      <form id="login-form" class="login-form">
+        <label>账号</label>
+        <input id="login-username" type="text" placeholder="请输入账号" autocomplete="username" required>
+        <label>密码</label>
+        <input id="login-password" type="password" placeholder="请输入密码" autocomplete="current-password" required>
+        <div id="login-error" class="form-error"></div>
+        <button type="submit" class="btn btn-primary btn-block">登 录</button>
+      </form>
+      <div class="demo-accounts">
+        <div class="demo-title">演示账号（点击自动填入，密码 <b id="demo-pwd">123456</b>）</div>
+        <div id="demo-list" class="demo-list"></div>
+      </div>
+      <div class="login-foot">本系统仅用于随访安排与记录辅助，不提供诊疗意见</div>
+    </div>
+  </div>
+
+  <!-- ========== 主应用界面 ========== -->
+  <div id="app-view" class="app hidden">
+    <header class="topbar">
+      <div class="topbar-left">
+        <div class="top-mark">+</div>
+        <div>
+          <div class="top-title">智能患者随访监测系统</div>
+          <div class="top-sub">qinghe hospital · follow-up intelligence</div>
+        </div>
+      </div>
+      <div class="topbar-right">
+        <span id="model-badge" class="badge badge-soft">Harness API</span>
+        <span id="user-info" class="user-info"></span>
+        <button id="logout-btn" class="btn btn-ghost btn-sm">退出</button>
+      </div>
+    </header>
+
+    <div class="layout">
+      <aside class="sidebar">
+        <div class="side-label">工作台</div>
+        <nav id="nav">
+          <button class="nav-item active" data-page="overview"><span class="ico">▦</span>监测总览</button>
+          <button class="nav-item" data-page="patients"><span class="ico">☺</span>患者档案</button>
+          <button class="nav-item" data-page="monitor"><span class="ico">＋</span>情况上报</button>
+          <button class="nav-item" data-page="consult"><span class="ico">✆</span>智能咨询</button>
+          <button class="nav-item" data-page="records"><span class="ico">▤</span>随访记录</button>
+          <button class="nav-item" data-page="handoff"><span class="ico">⇄</span>告警与交接</button>
+        </nav>
+        <div class="side-card">
+          <div class="side-card-title">安全边界</div>
+          <p>AI 只生成草稿；诊断、调药、确认、交接均由具名人工完成。红旗命中立即冻结并升级。</p>
+        </div>
+      </aside>
+
+      <main class="content">
+        <!-- 监测总览 -->
+        <section id="page-overview" class="page">
+          <div class="page-head">
+            <div><h2>监测总览</h2><p>实时掌握在管患者状态与待办事项</p></div>
+            <button class="btn btn-primary btn-sm" id="refresh-overview">刷新数据</button>
+          </div>
+          <div id="stats" class="stats"></div>
+          <div class="panel">
+            <div class="panel-head"><h3>在管患者</h3><span class="muted">数据来自只读名单快照，每日刷新</span></div>
+            <div class="table-wrap"><table class="table" id="patient-table"></table></div>
+          </div>
+          <div class="grid-2">
+            <div class="panel">
+              <div class="panel-head"><h3>待确认草稿</h3></div>
+              <div id="overview-drafts" class="list-compact"></div>
+            </div>
+            <div class="panel">
+              <div class="panel-head"><h3>未处置告警</h3></div>
+              <div id="overview-alerts" class="list-compact"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 患者档案 -->
+        <section id="page-patients" class="page hidden">
+          <div class="page-head"><div><h2>患者档案</h2><p>只读快照与具名确认的版本化记录</p></div></div>
+          <div class="panel">
+            <div class="table-wrap"><table class="table" id="patient-detail-table"></table></div>
+          </div>
+          <div id="patient-detail" class="panel hidden">
+            <div class="panel-head"><h3 id="detail-title">患者详情</h3></div>
+            <div id="detail-content" class="detail-content"></div>
+          </div>
+        </section>
+
+        <!-- 情况上报 -->
+        <section id="page-monitor" class="page hidden">
+          <div class="page-head"><div><h2>患者情况上报</h2><p>提交陈述后，Harness 生成结构化草稿；危险信号将立即冻结并升级</p></div></div>
+          <div class="grid-2">
+            <div class="panel">
+              <div class="panel-head"><h3>填写本次随访情况</h3></div>
+              <form id="monitor-form" class="form">
+                <label>患者</label>
+                <select id="monitor-patient" required></select>
+                <label>患者 / 家属陈述原文</label>
+                <textarea id="monitor-statement" rows="6" placeholder="例如：术后第 3 天，伤口敷料干燥，疼痛评分 3 分，睡眠一般，食欲尚可……" required></textarea>
+                <div class="form-row">
+                  <div><label>疼痛评分（自述）</label><input id="monitor-pain" type="text" placeholder="如 3"></div>
+                  <div><label>体温（自述）</label><input id="monitor-temp" type="text" placeholder="如 36.8"></div>
+                  <div><label>心率（自述）</label><input id="monitor-hr" type="text" placeholder="如 78"></div>
+                </div>
+                <div id="monitor-error" class="form-error"></div>
+                <button type="submit" class="btn btn-primary">提交并生成草稿</button>
+              </form>
+            </div>
+            <div class="panel">
+              <div class="panel-head"><h3>本次结果</h3><span id="harness-state" class="muted"></span></div>
+              <div id="monitor-result" class="result-box">尚未提交监测数据。</div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 智能咨询 -->
+        <section id="page-consult" class="page hidden">
+          <div class="page-head"><div><h2>智能咨询</h2><p>基于只读档案与已确认记录回答问题，受限工具循环全程留痕</p></div></div>
+          <div class="panel chat-panel">
+            <div class="chat-toolbar">
+              <label>咨询患者</label>
+              <select id="consult-patient"></select>
+              <span class="muted">回答仅供随访辅助，不构成诊疗建议</span>
+            </div>
+            <div id="chat-messages" class="chat-messages">
+              <div class="chat-bubble system">您好，我是随访辅助助手。请选择患者并提问，我会先核对只读档案与已确认记录。</div>
+            </div>
+            <div class="chat-suggest">
+              <button class="chip" data-q="这位患者目前的随访记录情况如何？">记录情况如何？</button>
+              <button class="chip" data-q="请说明这位患者的出院批次和授权状态。">出院批次和授权状态</button>
+              <button class="chip" data-q="伤口恢复的随访要点有哪些？">伤口随访要点</button>
+            </div>
+            <div class="chat-input">
+              <input id="consult-input" type="text" placeholder="输入咨询问题，回车发送……">
+              <button id="consult-send" class="btn btn-primary">发送</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- 随访记录 -->
+        <section id="page-records" class="page hidden">
+          <div class="page-head"><div><h2>随访记录</h2><p>草稿须具名确认；记录只追加版本，不覆盖原记录</p></div></div>
+          <div class="panel">
+            <div class="panel-head"><h3>待确认草稿</h3></div>
+            <div id="draft-list" class="list-block"></div>
+          </div>
+          <div class="panel">
+            <div class="panel-head"><h3>已确认记录（版本链）</h3></div>
+            <div class="table-wrap"><table class="table" id="record-table"></table></div>
+          </div>
+        </section>
+
+        <!-- 告警与交接 -->
+        <section id="page-handoff" class="page hidden">
+          <div class="page-head"><div><h2>告警与交接</h2><p>红旗须专科具名复核；交接六要素齐全且接手人确认才闭环</p></div></div>
+          <div class="panel">
+            <div class="panel-head"><h3>红旗告警</h3></div>
+            <div id="alert-list" class="list-block"></div>
+          </div>
+          <div class="panel">
+            <div class="panel-head"><h3>发起交接</h3></div>
+            <form id="handoff-form" class="form">
+              <div class="form-row">
+                <div><label>任务编号</label><input id="ho-task" type="text" placeholder="HT-..." required></div>
+                <div><label>出院批次</label><input id="ho-batch" type="text" required></div>
+              </div>
+              <div class="form-row">
+                <div><label>授权状态</label><input id="ho-auth" type="text" required></div>
+                <div><label>专科问卷</label><input id="ho-questionnaire" type="text" required></div>
+              </div>
+              <div class="form-row">
+                <div><label>护士确认记录</label><input id="ho-record" type="text" required></div>
+                <div><label>当前版本</label><input id="ho-version" type="text" required></div>
+              </div>
+              <div class="form-row">
+                <div><label>未解决事项</label><input id="ho-unresolved" type="text" required></div>
+                <div><label>发起人（具名）</label><input id="ho-submitter" type="text" required></div>
+              </div>
+              <div id="handoff-error" class="form-error"></div>
+              <button type="submit" class="btn btn-primary">发起交接</button>
+            </form>
+          </div>
+          <div class="panel">
+            <div class="panel-head"><h3>交接记录</h3></div>
+            <div id="handoff-list" class="list-block"></div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+  <script src="/static/app.js"></script>
+</body>
+</html>

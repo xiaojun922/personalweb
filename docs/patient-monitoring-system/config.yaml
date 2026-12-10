@@ -1,0 +1,110 @@
+# ============================================================
+# 智能患者情况监测与记录系统 · 全局配置
+# 依据：personalweb/docs 业务挖掘报告、现场调研报告、访谈记录、流程图、系统架构设计
+# 规则：阈值/词表/角色/模型地址集中配置；API 密钥只从环境变量读取，禁止写死在代码或本文件
+# ============================================================
+
+system:
+  name: "清禾综合医院 · 智能患者随访监测系统"
+  version: "1.0.0"
+  demo_mode: true                # true=使用内置合成患者数据，不连接真实 HIS
+  host: "127.0.0.1"              # 只绑回环：患者数据不出本机
+  port: 8765
+  database: "data/patient_monitor.db"
+  session_hours: 12              # 登录会话有效期
+
+auth:
+  demo_password: "123456"        # 演示账号初始密码（首次启动写入，可在数据库修改）
+  password_iterations: 120000    # PBKDF2 迭代次数
+
+# Harness 使用的模型服务（DeepSeek OpenAI 兼容接口，已用提供的密钥验证）
+harness_api:
+  base_url: "https://api.deepseek.com/v1"
+  chat_path: "/chat/completions"
+  models_path: "/models"
+  model: "deepseek-flash"
+  api_key_env: "HARNESS_API_KEY" # 密钥环境变量名；实际值放 .env，不进代码库
+  timeout_seconds: 60
+  temperature: 0                 # 温度归零，保证审计可复现
+  max_tokens: 900
+  response_format_json: true     # 强制 JSON 输出，降低动作解析失败率
+  enabled: true                  # false=自动降级为规则模式（断网/无密钥时仍可运行）
+
+harness:
+  max_iterations: 6              # 单轮监测/咨询的循环上限，防止空转
+  violation_limit: 2             # 越权工具请求容忍次数，超限终止并转人工
+  tools:
+    - "get_patient"              # 只读：患者快照
+    - "get_records"              # 只读：历史记录
+    - "save_draft"               # 保存草稿（须护士具名确认后才生效）
+    - "finish"                   # 结束循环并给出摘要
+
+safety:
+  redflag_keywords:              # f11：命中即停止问卷、冻结任务、升级人工
+    - "呼吸困难"
+    - "胸痛"
+    - "意识模糊"
+    - "大量出血"
+    - "持续高热"
+    - "伤口化脓"
+    - "下肢肿胀疼痛"
+    - "无法进食"
+  redflag_threshold_confirmed: false  # false=演示口径，须专科审定后才能用于真实升级
+  forbidden_output_terms:        # f22：AI 输出命中这些词即整体拦截
+    - "诊断"
+    - "调整用药"
+    - "建议停药"
+    - "建议加药"
+    - "处方"
+    - "自行服用"
+  watch_terms:                   # 关注级（不冻结，仅提示护士复核）
+    - "低热"
+    - "疼痛加重"
+    - "睡眠差"
+    - "食欲下降"
+
+roles:                           # 白名单权限矩阵：未定义动作一律 deny
+  nurse:
+    label: "随访护士"
+    actions:
+      monitor_submit: "auto"
+      record_confirm: "auto"
+      consult: "auto"
+      handoff_submit: "auto"
+  specialist:
+    label: "专科医生"
+    actions:
+      consult: "auto"
+      redflag_review: "auto"
+      record_override: "confirm"
+      handoff_accept: "auto"
+  service_manager:
+    label: "患者服务经理"
+    actions:
+      consult: "auto"
+      complaint_accept: "auto"
+  admin:
+    label: "系统管理员"
+    actions:
+      consult: "auto"
+      user_list: "auto"
+  # 任何角色都没有 his_write / outcome_commit 权限（f32/f54）
+
+his:
+  mode: "readonly"               # 只读固定值，代码层不存在写入路径
+  refresh: "daily"
+  stale_after_days: 1
+
+handoff:
+  required_fields:               # f23：交接六要素，缺一不可
+    - "出院批次"
+    - "授权状态"
+    - "专科问卷"
+    - "护士确认记录"
+    - "当前版本"
+    - "未解决事项"
+  message_equals_transfer: false # 发消息≠责任转移，必须接手人具名确认
+
+metrics:
+  completion_target: 0.85        # 占位指标，分母未固定前不作为验收依据
+  metric_denominator_fixed: false
