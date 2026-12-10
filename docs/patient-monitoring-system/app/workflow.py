@@ -408,3 +408,43 @@ def lists_overview(db):                                  # 各类列表总览
     for row in chats:                                    # 遍历
         row.pop("trace_json", None)                      # 列表不返回完整轨迹（减负）
     return ok({"drafts": drafts, "alerts": alerts, "handoffs": handoffs, "consultations": chats})  # 返回
+
+
+def staff_list(db):                                      # 可安排医护列表
+    """返回可被安排的医护账号（普通医护与专科）。入参：db。出参：统一响应。失败时：无。"""
+    rows = db.query(                                     # 只读查询账号
+        "SELECT username,display_name,role FROM users WHERE role IN ('nurse','specialist','head') AND active=1 ORDER BY role,username"  # SQL
+    )                                                    # 查询完毕
+    return ok(rows)                                      # 返回列表
+
+
+def staff_schedule(db, cfg, user, data):                 # 负责人安排人手
+    """负责人为指定患者安排随访医护。入参：db，cfg，user，data 请求模型。出参：统一响应。失败时：权限拒绝/患者不存在/账号不存在。"""
+    allowed, _ = check_permission(cfg, user, "staff_schedule")  # 权限卡点：只有负责人有此动作
+    if not allowed:                                      # 普通医护无此权限
+        return err("PERMISSION_DENIED", "只有负责人可以进行人手安排")  # 兜底拒绝
+    patient = db.query_one("SELECT patient_id,name FROM patients WHERE patient_id=?", (data.patient_id,))  # 查患者
+    if not patient:                                      # 患者不存在
+        return err("PATIENT_NOT_FOUND", f"患者 {data.patient_id} 不在只读名单中")  # 失败
+    staff = db.query_one("SELECT username,display_name,role FROM users WHERE username=? AND active=1", (data.staff_username,))  # 查医护
+    if not staff:                                        # 账号不存在
+        return err("STAFF_NOT_FOUND", f"医护账号 {data.staff_username} 不存在或已停用")  # 失败
+    assignment_id = new_id("AS")                         # 安排单号
+    db.execute(                                          # 写入安排记录
+        "INSERT INTO staff_assignments(assignment_id,patient_id,staff_username,staff_name,shift,note,created_by,created_at) "
+        "VALUES(?,?,?,?,?,?,?,?)",                       # SQL
+        (assignment_id, data.patient_id, staff["username"], staff["display_name"],  # 参数
+         str(data.shift).strip(), str(data.note or "").strip(), user["username"], now_iso()),  # 参数续
+    )                                                    # 完成
+    db.audit(user["username"], "staff_schedule", assignment_id,  # 审计留痕
+             {"patient_id": data.patient_id, "staff": staff["username"], "shift": data.shift})  # 详情
+    return ok({"assignment_id": assignment_id, "patient_id": data.patient_id,  # 返回
+               "staff_name": staff["display_name"], "shift": data.shift})  # 完毕
+
+
+def staff_assignments(db, cfg, user):                    # 查看安排列表
+    """查看人手安排列表（仅负责人可见）。入参：db，cfg，user。出参：统一响应。失败时：权限拒绝。"""
+    allowed, _ = check_permission(cfg, user, "staff_schedule")  # 权限卡点
+    if not allowed:                                      # 非负责人
+        return err("PERMISSION_DENIED", "只有负责人可以查看人手安排")  # 拒绝
+    return ok(db.query("SELECT * FROM staff_assignments ORDER BY created_at DESC LIMIT 100"))  # 返回列表

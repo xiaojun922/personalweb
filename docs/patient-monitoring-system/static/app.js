@@ -14,6 +14,17 @@ function escapeHtml(s) {                                  // HTML 转义，防�
   return String(s ?? '').replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 }
 
+function applyRoleUI() {                                  // 按权限显示/隐藏功能入口
+  const canSchedule = !!(user?.actions?.staff_schedule);  // 负责人独有权限
+  $('nav-staff').classList.toggle('hidden', !canSchedule);  // 普通医护看不到人手安排入口
+  if (!canSchedule) {                                     // 无权限时不在菜单内
+    const item = document.querySelector('.nav-item.active');  // 当前激活页
+    if (item && item.dataset.page === 'staff') {          // 若停留在人手安排页
+      document.querySelector('[data-page="overview"]').click();  // 退回总览
+    }                                                     // 完毕
+  }                                                       // 完毕
+}                                                         // 函数结束
+
 function toast(msg) {                                     // 右下角提示
   const el = $('toast');                                  // 取提示元素
   el.textContent = msg;                                   // 设置文本
@@ -68,11 +79,13 @@ $('login-form').addEventListener('submit', async (e) => { // 登录表单提交
     const data = await api('/api/auth/login', {method: 'POST', body: JSON.stringify({
       username: $('login-username').value.trim(), password: $('login-password').value  // 表单值
     })});                                                 // 请求完毕
-    token = data.token; user = data;                      // 保存令牌与用户
+    token = data.token;                                   // 保存令牌
+    user = await api('/api/auth/me');                     // 获取含权限清单的用户信息
     localStorage.setItem('pm_token', token);              // 持久化令牌
     $('login-view').classList.add('hidden');              // 隐藏登录
     $('app-view').classList.remove('hidden');             // 显示主界面
-    $('user-info').textContent = `${data.display_name}（${data.role}）`;  // 用户信息
+    $('user-info').textContent = `${user.display_name}（${user.role}）`;  // 用户信息
+    applyRoleUI();                                        // 按角色显示可用功能
     await loadAll();                                      // 加载全部数据
   } catch (err) { $('login-error').textContent = err.message; }  // 显示错误
 });
@@ -178,7 +191,7 @@ async function showPatientDetail(pid) {                   // 显示患者详情
 // ============ 下拉框填充 ============
 function populateSelects() {                              // 填充患者下拉框
   const options = patients.map(p => `<option value="${escapeHtml(p.patient_id)}">${escapeHtml(p.patient_id)} · ${escapeHtml(p.name)}</option>`).join('');  // 选项
-  for (const id of ['monitor-patient','consult-patient']) {  // 两个下拉框
+  for (const id of ['monitor-patient','consult-patient','staff-patient']) {  // 三个下拉框
     const el = $(id); const old = el.value;              // 保存旧值
     el.innerHTML = options;                              // 填充
     if (old && [...el.options].some(o => o.value === old)) el.value = old;  // 恢复选择
@@ -321,10 +334,43 @@ $('handoff-form').addEventListener('submit', async (e) => {  // 发起交接
   } catch (err) { $('handoff-error').textContent = err.message; }  // 错误
 });
 
+// ============ 人手安排（仅负责人） ============
+async function renderStaff() {                            // 渲染人手安排页
+  try {                                                   // 请求医护与安排记录
+    const [members, assignments] = await Promise.all([api('/api/staff'), api('/api/staff/assignments')]);  // 并行
+    const sel = $('staff-member'); const old = sel.value; // 保存旧选择
+    sel.innerHTML = members.map(m => `<option value="${escapeHtml(m.username)}">${escapeHtml(m.display_name)} · ${escapeHtml(m.role_label || m.role)}</option>`).join('');  // 填充医护
+    if (old && [...sel.options].some(o => o.value === old)) sel.value = old;  // 恢复
+    $('staff-list').innerHTML = assignments.length ? assignments.map(a =>  // 渲染安排记录
+      `<div class="list-item"><b>${escapeHtml(a.patient_id)}</b> → ${escapeHtml(a.staff_name)} · ${escapeHtml(a.shift)}
+        <div class="meta">${escapeHtml(a.note)} · 安排人 ${escapeHtml(a.created_by)} · ${escapeHtml(a.created_at)}</div></div>`
+    ).join('') : '<div class="empty">暂无人手安排记录</div>';  // 完毕
+  } catch (e) { toast(e.message); }                       // 错误提示
+}                                                         // 函数结束
+
+$('staff-form').addEventListener('submit', async (e) => {  // 保存安排
+  e.preventDefault();                                     // 阻止默认
+  $('staff-error').textContent = '';                      // 清空错误
+  try {                                                   // 提交
+    await api('/api/staff/schedule', {method:'POST', body: JSON.stringify({
+      patient_id: $('staff-patient').value,              // 患者
+      staff_username: $('staff-member').value,           // 医护
+      shift: $('staff-shift').value,                     // 班次
+      note: $('staff-note').value                        // 说明
+    })});                                                 // 完毕
+    toast('人手安排已保存');                              // 提示
+    $('staff-shift').value = ''; $('staff-note').value = '';  // 清空
+    await renderStaff();                                  // 刷新
+  } catch (err) { $('staff-error').textContent = err.message; }  // 错误
+});                                                       // 完毕
+
+$('staff-refresh').addEventListener('click', renderStaff);  // 刷新按钮
+
 // ============ 页面切换钩子 ============
 function showPageHook(page) {                             // 页面切换后渲染
   if (page === 'records') renderRecords();                // 记录页
   if (page === 'handoff') renderHandoff();                // 交接页
+  if (page === 'staff') renderStaff();                    // 人手安排页（仅负责人）
 }                                                         // 钩子完毕
 document.querySelectorAll('.nav-item').forEach(btn => {   // 追加切换监听
   btn.addEventListener('click', () => showPageHook(btn.dataset.page));  // 调用钩子
@@ -339,6 +385,7 @@ window.addEventListener('DOMContentLoaded', async () => { // 页面加载完成
       $('login-view').classList.add('hidden');            // 隐藏登录
       $('app-view').classList.remove('hidden');           // 显示主界面
       $('user-info').textContent = `${user.display_name}（${user.role}）`;  // 用户信息
+      applyRoleUI();                                      // 按角色显示可用功能
       await loadAll();                                    // 加载数据
     } catch (e) { logoutLocal(); }                        // 令牌失效
   }                                                       // 完毕

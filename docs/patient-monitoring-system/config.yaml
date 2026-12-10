@@ -65,12 +65,20 @@ safety:
 
 roles:                           # 白名单权限矩阵：未定义动作一律 deny
   nurse:
-    label: "随访护士"
+    label: "普通医护（随访护士）"
     actions:
       monitor_submit: "auto"
       record_confirm: "auto"
       consult: "auto"
       handoff_submit: "auto"
+  head:
+    label: "负责人（护理部负责人）"
+    actions:
+      monitor_submit: "auto"
+      record_confirm: "auto"
+      consult: "auto"
+      handoff_submit: "auto"
+      staff_schedule: "auto"     # 负责人比普通医护多一项：人手安排
   specialist:
     label: "专科医生"
     actions:

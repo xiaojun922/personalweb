@@ -17,7 +17,7 @@ from .core import (DEMO_USERS, Config, Database, check_permission, create_sessio
                    err, get_user_by_token, ok, seed, verify_password)
 from .models import (AlertHandleRequest, ConfirmRequest, ConsultRequest,  # 请求模型
                      HandoffAcceptRequest, HandoffRequest, LoginRequest,  # 请求模型
-                     MonitorSubmitRequest, OverrideRequest)
+                     MonitorSubmitRequest, OverrideRequest, StaffScheduleRequest)  # 人手安排请求
 
 BASE_DIR = Path(__file__).resolve().parent.parent        # 项目根目录
 STATIC_DIR = BASE_DIR / "static"                         # 静态资源目录
@@ -229,3 +229,30 @@ def users(request: Request):                             # 用户列表处理
     for row in rows:                                     # 遍历
         row["role_label"] = (roles.get(row["role"]) or {}).get("label", row["role"])  # 中文角色名
     return ok(rows)                                      # 返回
+
+
+@app.get("/api/staff")                                   # 可安排医护列表
+def staff_list(request: Request):                        # 医护列表处理
+    """获取可安排医护列表。入参：request。出参：统一响应。失败时：401。"""
+    _, failure = guard(request)                          # 守卫
+    if failure:                                          # 未登录
+        return failure                                   # 401
+    return workflow.staff_list(db)                       # 业务层返回
+
+
+@app.get("/api/staff/assignments")                       # 人手安排列表
+def staff_assignments(request: Request):                 # 安排列表处理
+    """查看人手安排列表（负责人权限）。入参：request。出参：统一响应。失败时：401/权限。"""
+    user, failure = guard(request)                       # 守卫
+    if failure:                                          # 未登录
+        return failure                                   # 401
+    return workflow.staff_assignments(db, cfg, user)     # 业务层返回
+
+
+@app.post("/api/staff/schedule")                         # 负责人安排人手
+def staff_schedule(req: StaffScheduleRequest, request: Request):  # 安排处理
+    """负责人安排随访人手。入参：req，request。出参：统一响应。失败时：401/权限/对象不存在。"""
+    user, failure = guard(request)                       # 守卫
+    if failure:                                          # 未登录
+        return failure                                   # 401
+    return workflow.staff_schedule(db, cfg, user, req)   # 业务层返回

@@ -218,6 +218,16 @@ class Database:                                          # SQLite 存储封装
             accepted_at TEXT NOT NULL DEFAULT '',
             status TEXT NOT NULL DEFAULT 'pending'
         );
+        CREATE TABLE IF NOT EXISTS staff_assignments (
+            assignment_id TEXT PRIMARY KEY,
+            patient_id TEXT NOT NULL,
+            staff_username TEXT NOT NULL,
+            staff_name TEXT NOT NULL,
+            shift TEXT NOT NULL,
+            note TEXT NOT NULL DEFAULT '',
+            created_by TEXT NOT NULL,
+            created_at TEXT NOT NULL
+        );
         CREATE TABLE IF NOT EXISTS audit_log (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             actor TEXT NOT NULL,
@@ -254,6 +264,7 @@ class Database:                                          # SQLite 存储封装
 
 
 DEMO_USERS = [                                           # 演示账号：角色来自调研材料六角色
+    ("head01", "顾明岚", "head"),                       # 护理部负责人：比普通医护多一项人手安排权限
     ("nurse01", "林亦舟", "nurse"),                     # 随访护士：可提交监测、确认草稿、发起交接
     ("doctor01", "唐映秋", "specialist"),               # 专科医生：红旗复核、版本覆盖、交接确认
     ("manager01", "叶书", "service_manager"),           # 患者服务经理：投诉受理、咨询

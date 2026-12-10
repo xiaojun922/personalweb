@@ -66,3 +66,11 @@ class AlertHandleRequest(BaseModel):                     # 红旗处置请求
     alert_id: str = Field(..., min_length=1, max_length=64)  # 告警编号
     reviewer: str = Field(..., min_length=1, max_length=64)  # 具名复核人
     note: str = Field(default="", max_length=1000)         # 处置说明
+
+
+class StaffScheduleRequest(BaseModel):                   # 人手安排请求
+    """负责人安排随访人手。入参：patient_id 患者，staff_username 医护账号，shift 班次，note 备注。出参：模型。失败时：422。"""
+    patient_id: str = Field(..., min_length=1, max_length=32)  # 患者编号
+    staff_username: str = Field(..., min_length=1, max_length=64)  # 被安排医护账号
+    shift: str = Field(..., min_length=1, max_length=64)  # 班次/日期
+    note: str = Field(default="", max_length=500)         # 安排说明

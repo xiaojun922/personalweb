@@ -64,6 +64,7 @@
           <button class="nav-item" data-page="consult"><span class="ico">✆</span>智能咨询</button>
           <button class="nav-item" data-page="records"><span class="ico">▤</span>随访记录</button>
           <button class="nav-item" data-page="handoff"><span class="ico">⇄</span>告警与交接</button>
+          <button class="nav-item hidden" data-page="staff" id="nav-staff"><span class="ico">♟</span>人手安排</button>
         </nav>
         <div class="side-card">
           <div class="side-card-title">安全边界</div>
@@ -204,6 +205,32 @@
           <div class="panel">
             <div class="panel-head"><h3>交接记录</h3></div>
             <div id="handoff-list" class="list-block"></div>
+          </div>
+        </section>
+
+        <!-- 人手安排（仅负责人可见） -->
+        <section id="page-staff" class="page hidden">
+          <div class="page-head"><div><h2>人手安排</h2><p>仅护理部负责人可用：为患者指定随访医护与班次，普通医护无此权限</p></div></div>
+          <div class="grid-2">
+            <div class="panel">
+              <div class="panel-head"><h3>新增安排</h3></div>
+              <form id="staff-form" class="form">
+                <label>患者</label>
+                <select id="staff-patient" required></select>
+                <label>安排医护</label>
+                <select id="staff-member" required></select>
+                <label>班次 / 日期</label>
+                <input id="staff-shift" type="text" placeholder="如 2026-12-11 晚班" required>
+                <label>安排说明</label>
+                <textarea id="staff-note" rows="3" placeholder="如 重点关注伤口情况，晚间电话随访"></textarea>
+                <div id="staff-error" class="form-error"></div>
+                <button type="submit" class="btn btn-primary">保存安排</button>
+              </form>
+            </div>
+            <div class="panel">
+              <div class="panel-head"><h3>安排记录</h3><button class="btn btn-ghost btn-sm" id="staff-refresh">刷新</button></div>
+              <div id="staff-list" class="list-block"></div>
+            </div>
           </div>
         </section>
       </main>

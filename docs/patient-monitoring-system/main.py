@@ -31,7 +31,7 @@ def main():                                              # 主入口
     if command == "demo":                                # 离线演示信息
         print(f"系统：{cfg.get('system.name')}")         # 系统名
         print(f"Harness 模型：{cfg.get('harness_api.model')}（密钥来自 {cfg.get('harness_api.api_key_env')}）")  # 模型
-        print("演示账号：nurse01 / doctor01 / manager01 / admin01，口令：" + str(cfg.get("auth.demo_password")))  # 账号
+        print("演示账号：head01（负责人，多一项人手安排）/ nurse01 / doctor01 / manager01 / admin01，口令：" + str(cfg.get("auth.demo_password")))  # 账号
         print("启动服务：python main.py api，然后浏览器打开 http://127.0.0.1:" + str(cfg.get("system.port")))  # 地址
         return                                           # 返回
     print("未知命令，可用：api / verify / demo")          # 用法提示

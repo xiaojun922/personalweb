@@ -36,6 +36,7 @@ class SystemVerify(unittest.TestCase):                    # 端到端验证用�
         api_module.db = cls.db                            # 替换应用数据库
         api_module.cfg = cls.cfg                          # 替换应用配置
         cls.client = TestClient(api_module.app)           # 测试客户端
+        cls.head_token = cls.login("head01")              # 负责人令牌
         cls.nurse_token = cls.login("nurse01")            # 护士令牌
         cls.doctor_token = cls.login("doctor01")          # 医生令牌
         cls.manager_token = cls.login("manager01")        # 服务经理令牌
@@ -235,6 +236,32 @@ class SystemVerify(unittest.TestCase):                    # 端到端验证用�
         count = reopened.query_one("SELECT COUNT(*) AS n FROM records")["n"]  # 记录数
         self.assertGreaterEqual(count, 2)                # 至少两条版本
         self.assertEqual(check_permission(self.cfg, {"role": "admin"}, "his_write")[0], False)  # 管理员也不能写 HIS
+
+    def test_25_role_difference(self):                    # 负责人比普通医护恰好多一项人手安排
+        me = self.client.get("/api/auth/me", headers=self.auth(self.nurse_token)).json()["data"]  # 护士权限
+        head = self.client.get("/api/auth/me", headers=self.auth(self.head_token)).json()["data"]  # 负责人权限
+        self.assertNotIn("staff_schedule", me["actions"])  # 普通医护无权安排人手
+        self.assertIn("staff_schedule", head["actions"])   # 负责人有安排权
+        diff = set(head["actions"]) - set(me["actions"])  # 权限差集
+        self.assertEqual(diff, {"staff_schedule"})        # 恰好多这一项
+
+    def test_26_schedule_permission(self):                # 普通医护不能安排人手，负责人可以
+        payload = {"patient_id": "P001", "staff_username": "nurse01", "shift": "2026-12-11 晚班", "note": "重点关注伤口"}  # 请求体
+        r = self.client.post("/api/staff/schedule", headers=self.auth(self.nurse_token), json=payload)  # 护士尝试
+        self.assertEqual(r.json()["error"]["code"], "PERMISSION_DENIED")  # 拒绝
+        r = self.client.get("/api/staff/assignments", headers=self.auth(self.nurse_token))  # 护士查看列表
+        self.assertEqual(r.json()["error"]["code"], "PERMISSION_DENIED")  # 拒绝
+        r = self.client.post("/api/staff/schedule", headers=self.auth(self.head_token), json=payload)  # 负责人安排
+        self.assertTrue(r.json()["ok"], r.text)           # 成功
+        self.assertIn("assignment_id", r.json()["data"])  # 安排号
+        r = self.client.get("/api/staff/assignments", headers=self.auth(self.head_token))  # 负责人查看
+        self.assertTrue(r.json()["ok"])                   # 成功
+        self.assertTrue(any(a["patient_id"] == "P001" for a in r.json()["data"]))  # 记录存在
+
+    def test_27_schedule_validation(self):                # 安排对象不存在时拒绝
+        r = self.client.post("/api/staff/schedule", headers=self.auth(self.head_token), json={
+            "patient_id": "P001", "staff_username": "nonexistent", "shift": "早班"})  # 不存在账号
+        self.assertEqual(r.json()["error"]["code"], "STAFF_NOT_FOUND")  # 明确失败
 
 
 class LiveHarnessTest(unittest.TestCase):                # 真实 Harness API 验证（可选）
