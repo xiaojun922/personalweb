@@ -6,8 +6,8 @@
 
 1. 打开 <https://render.com>，用 GitHub 账号登录。
 2. 点击 **New + → Blueprint**，选择仓库 `xiaojun922/personalweb`，分支 `main`。
-3. Render 会自动识别 `docs/patient-monitoring-system/render.yaml`。
-4. 在环境变量中填写 `HARNESS_API_KEY`（你的模型密钥），**不要**把密钥写进仓库。
+3. 在 **Blueprint 文件路径**处手动填写：`docs/patient-monitoring-system/render.yaml`（文件在子目录，需手动指定；配置里已设置 `rootDir: docs/patient-monitoring-system`）。
+4. 在环境变量中填写 `HARNESS_API_KEY`（你之前提供的 `sk-e01ed42ee12e4bbd90099f49dc2c575b`），**不要**把密钥写进仓库。
 5. 部署完成后得到固定地址：`https://patient-monitoring-system.onrender.com`（或 Render 分配的子域名）。
 6. 首次访问会触发冷启动，等待几十秒属正常现象。
 
